@@ -1,0 +1,39 @@
+# CoffeeMatcha B2R — Executive Summary
+
+**Target:** 192.168.2.129  
+**Attacker:** 192.168.2.128 (Kali Linux)  
+**Date:** 2026-12-20  
+**Result:** Root shell obtained. Root flag captured from `/root/Firmus_Root.txt`.
+
+## What Happened
+
+The target is Ubuntu 22.04 with three open TCP ports: FTP (21), HTTP (80), and a CMS Made Simple web app (8353). FTP anonymous login was denied, and port 80 had no exploitable path. The real entry point was **CMS Made Simple 2.2.9** on port 8353.
+
+## Attack Chain
+
+1. **Recon:** Full port scan found port 8353 running CMS Made Simple 2.2.9.
+2. **SQL Injection:** CVE-2019-9053 (unauthenticated time-based SQLi) extracted the admin salt and password hash.
+3. **Cracking:** Hashcat mode 20 cracked the password to `shirlyverdugo1969`.
+4. **Login:** Added `coffeematcha.local` to `/etc/hosts`, then logged in as admin.
+5. **Webshell:** Uploaded `shell.phtml` via CMSMS File Manager, got command execution as `www-data`.
+6. **Reverse Shell:** Uploaded a bash reverse shell `.phtml`, got a `www-data` shell and upgraded to TTY.
+7. **Privilege Escalation:** Used a local Copy Fail vulnerability to escalate to root.
+8. **Flag:** Read `/root/Firmus_Root.txt`.
+
+## Key Findings
+
+- The vsftpd 3.0.5 CVEs (CVE-2026-119567 / CVE-2026-119568) were **distractors** — no public PoC and prerequisites not met.
+- Port 8353 was not in the default top-1000 scan; a full port scan was essential.
+- The database password `StrongCoffeePass123!` did not work for system users.
+- SUID perl was blocked by taint mode; `find` was not SUID.
+
+## Recommendations
+
+- Upgrade CMS Made Simple to the latest version.
+- Block executable uploads (`.phtml`, `.phar`, `.php`) in the File Manager.
+- Use unique passwords for CMS admin and database accounts.
+- Remove unnecessary SUID binaries and review cron jobs.
+
+## Proof
+
+Root shell `uid=0(root)` and flag content from `/root/Firmus_Root.txt` are included in the full write-up appendix.
